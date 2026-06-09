@@ -1,0 +1,48 @@
+import streamlit as st
+import requests
+
+st.title("Fraud Detection System")
+
+amount = st.number_input("Amount", min_value=0.0)
+hour = st.number_input("Transaction Hour", min_value=0, max_value=23)
+
+merchant = st.selectbox(
+    "Merchant Category",
+    ["Clothing", "Grocery", "Food", "Travel", "Electronics"]
+)
+
+foreign = st.selectbox("Foreign Transaction", [0, 1])
+location = st.selectbox("Location Mismatch", [0, 1])
+device = st.number_input("Device Trust Score", min_value=0, max_value=100)
+velocity = st.number_input("Velocity Last 24h", min_value=0)
+
+age = st.number_input("Cardholder Age", min_value=0, max_value=100)
+
+if st.button("CHECK FRAUD"):
+
+    if age < 18:
+        st.error("INVALID INPUT")
+        st.stop()
+
+    data = {
+        "amount": amount,
+        "transaction_hour": hour,
+        "merchant_category": merchant,
+        "foreign_transaction": foreign,
+        "location_mismatch": location,
+        "device_trust_score": device,
+        "velocity_last_24h": velocity,
+        "cardholder_age": age
+    }
+
+    res = requests.post("http://127.0.0.1:5000/predict", data=data)
+    result = res.json()
+
+    if result["prediction"] == "FRAUD":
+        st.error("FRAUD DETECT")
+    elif result["prediction"] == "INVALID":
+        st.error("INVALID")
+    else:
+        st.success("NORMAL TRANSACTION")
+
+
