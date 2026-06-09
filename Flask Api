@@ -1,0 +1,53 @@
+from flask import Flask, request, jsonify
+import joblib
+import pandas as pd
+
+app = Flask(__name__)
+
+model = joblib.load("model.pkl")
+columns = joblib.load("columns.pkl")
+
+@app.route("/predict", methods=["POST"])
+def predict():
+
+    data = request.form
+    age = int(data["cardholder_age"])
+
+
+    if age < 18:
+        return jsonify({
+            "probability": 1.0,
+            "prediction": "INVALID INPUT "
+        })
+
+    input_data = {
+        "amount": float(data["amount"]),
+        "transaction_hour": int(data["transaction_hour"]),
+        "foreign_transaction": int(data["foreign_transaction"]),
+        "location_mismatch": int(data["location_mismatch"]),
+        "device_trust_score": int(data["device_trust_score"]),
+        "velocity_last_24h": int(data["velocity_last_24h"]),
+        "cardholder_age": age,
+    }
+
+    merchant = data["merchant_category"]
+
+    for col in columns:
+        if col.startswith("merchant_category_"):
+            input_data[col] = 1 if col == f"merchant_category_{merchant}" else 0
+
+    df = pd.DataFrame([input_data])
+    df = df.reindex(columns=columns, fill_value=0)
+
+    prob = model.predict_proba(df)[0][1]
+
+    if prob > 0.6:
+        result = "FRAUD"
+    else:
+        result = "NORMAL"
+
+    return jsonify({
+        "probability": float(prob),
+        "prediction": result
+    })if __name__ == "__main__":
+    app.run(debug=True)
